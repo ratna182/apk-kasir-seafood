@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { getDeploymentWarung } from '@/lib/deployment-warung'
 import { getKasirSessionState } from '@/lib/kasir-session'
 import Navbar from '@/components/Navbar'
 import AutoRefresh from '@/components/AutoRefresh'
@@ -20,7 +21,7 @@ export default async function TransaksiPage() {
   if (!session) redirect('/login')
   
   const ownerWarung = session.role === 'OWNER'
-    ? await prisma.warung.findUnique({ where: { kode: 'VJ08-1' }, select: { id: true, nama: true, kode: true, alamat: true } })
+    ? await getDeploymentWarung(prisma)
     : null
   const activeSession = ownerWarung
     ? { ...session, warungId: ownerWarung.id, warungNama: ownerWarung.nama, warungKode: ownerWarung.kode, warungAlamat: ownerWarung.alamat }

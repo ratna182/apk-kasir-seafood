@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { decodeSessionToken, SessionUser } from '@/lib/session'
+import { SessionUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { getDeploymentWarung } from '@/lib/deployment-warung'
 
 export interface AuthContext {
   user: SessionUser
@@ -96,7 +97,6 @@ export function requireRole(context: AuthContext | null, role: Role): NextRespon
   return null
 }
 
-// Owner boleh menjalankan kasir pada cabang default yang dipilih sistem.
 export async function requireKasirAccess(context: AuthContext | null): Promise<NextResponse | null> {
   if (!context) return unauthorized()
   if (context.user.role !== 'KASIR' && context.user.role !== 'OWNER') {
@@ -112,7 +112,7 @@ export async function requireKasirAccess(context: AuthContext | null): Promise<N
 export async function getKasirWarungId(context: AuthContext | null) {
   if (!context) return null
   if (context.user.role === 'KASIR') return context.warungId
-  const warung = await prisma.warung.findUnique({ where: { kode: 'VJ08-1' }, select: { id: true } })
+  const warung = await getDeploymentWarung(prisma)
   return warung?.id ?? null
 }
 

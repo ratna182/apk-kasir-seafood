@@ -7,9 +7,7 @@ type GlobalPrisma = typeof globalThis & {
 }
 
 type CloudflareContext = {
-  env?: Record<string, unknown> & {
-    HYPERDRIVE?: { connectionString?: string }
-  }
+  env?: Record<string, unknown>
   ctx?: object
 }
 
@@ -31,6 +29,9 @@ function normalizeConnectionString(raw: string): string {
     if (!url.searchParams.has('sslmode')) {
       url.searchParams.set('sslmode', 'require')
     }
+    if (url.searchParams.get('sslmode') === 'require' && !url.searchParams.has('uselibpqcompat')) {
+      url.searchParams.set('uselibpqcompat', 'true')
+    }
     if (url.port === '6543' && !url.searchParams.has('pgbouncer')) {
       url.searchParams.set('pgbouncer', 'true')
     }
@@ -40,17 +41,44 @@ function normalizeConnectionString(raw: string): string {
   }
 }
 
-function getConnectionString(): string | undefined {
-  const cfEnv = getCloudflareContextSafe()?.env
-  const hyperdrive = cfEnv?.HYPERDRIVE?.connectionString
-  if (typeof hyperdrive === 'string' && hyperdrive) return hyperdrive
+export function getRuntimeEnv(name: string): string | undefined {
+  const fromWorker = getCloudflareContextSafe()?.env?.[name]
+  if (typeof fromWorker === 'string' && fromWorker.trim()) return fromWorker.trim()
 
-  const raw =
-    (typeof cfEnv?.DIRECT_URL === 'string' && cfEnv.DIRECT_URL) ||
-    (typeof cfEnv?.DATABASE_URL === 'string' && cfEnv.DATABASE_URL) ||
-    process.env.DIRECT_URL ||
-    process.env.DATABASE_URL
-  return raw ? normalizeConnectionString(raw) : undefined
+  if (process.env.NODE_ENV === 'production') return undefined
+
+  const fromNode = process.env[name]
+  return typeof fromNode === 'string' && fromNode.trim() ? fromNode.trim() : undefined
+}
+
+export function resolveDatabaseUrl(params: {
+  workerUrl?: unknown
+  nodeUrl?: string
+  isProduction: boolean
+}): string | undefined {
+  const workerUrl = typeof params.workerUrl === 'string' ? params.workerUrl.trim() : ''
+  if (workerUrl) return normalizeConnectionString(workerUrl)
+
+  if (params.isProduction) {
+    throw new Error('DATABASE_URL wajib diset sebagai secret Worker untuk cabang ini.')
+  }
+
+  const nodeUrl = params.nodeUrl?.trim()
+  return nodeUrl ? normalizeConnectionString(nodeUrl) : undefined
+}
+
+function getConnectionString(): string | undefined {
+  const cf = getCloudflareContextSafe()
+  const hyperdrive = cf?.env?.HYPERDRIVE as { connectionString?: string } | undefined
+  if (typeof hyperdrive?.connectionString === 'string' && hyperdrive.connectionString) {
+    return hyperdrive.connectionString
+  }
+
+  return resolveDatabaseUrl({
+    workerUrl: cf?.env?.DATABASE_URL,
+    nodeUrl: process.env.DATABASE_URL,
+    isProduction: process.env.NODE_ENV === 'production',
+  })
 }
 
 function createPrismaClient(): PrismaClient {
@@ -74,19 +102,7 @@ function createPrismaClient(): PrismaClient {
   })
 }
 
-const requestClients = new WeakMap<object, PrismaClient>()
-
 function getPrismaClient(): PrismaClient {
-  const ctx = getCloudflareContextSafe()?.ctx
-  if (ctx) {
-    let client = requestClients.get(ctx)
-    if (!client) {
-      client = createPrismaClient()
-      requestClients.set(ctx, client)
-    }
-    return client
-  }
-
   const globalForPrisma = globalThis as GlobalPrisma
   globalForPrisma.__prisma ??= createPrismaClient()
   return globalForPrisma.__prisma
@@ -102,4 +118,3 @@ export const prisma = new Proxy({} as PrismaClient, {
     return value
   },
 })
-
