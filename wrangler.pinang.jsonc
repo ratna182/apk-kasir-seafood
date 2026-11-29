@@ -15,10 +15,13 @@
     "enabled": true,
     "head_sampling_rate": 1
   },
+  "vars": {
+    "DB_SCHEMA": "pinang_ranti"
+  },
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "63654a8ab4e54f54b3ee11785c66d1ab",
+      "id": "8f7ccf7a3781468db0f1b1510fe3d8b2",
       "localConnectionString": "postgresql://postgres:postgres@localhost:5432/postgres"
     }
   ]

@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { Pool } from 'pg'
@@ -51,6 +52,17 @@ export function getRuntimeEnv(name: string): string | undefined {
   return typeof fromNode === 'string' && fromNode.trim() ? fromNode.trim() : undefined
 }
 
+const SCHEMA_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
+
+export function resolveDatabaseSchema(raw?: string | null): string {
+  const value = raw?.trim()
+  return value && SCHEMA_PATTERN.test(value) ? value : 'public'
+}
+
+function getDatabaseSchema(): string {
+  return resolveDatabaseSchema(getRuntimeEnv('DB_SCHEMA'))
+}
+
 export function resolveDatabaseUrl(params: {
   workerUrl?: unknown
   nodeUrl?: string
@@ -89,20 +101,27 @@ function createPrismaClient(): PrismaClient {
     })
   }
 
+  const schema = getDatabaseSchema()
   const pool = new Pool({
     connectionString,
     max: 5,
+    maxUses: 1,
     allowExitOnIdle: true,
+    options: `-c search_path=${schema}`,
   })
 
-  const adapter = new PrismaPg(pool)
+  const adapter = new PrismaPg(pool, { schema })
   return new PrismaClient({
     adapter,
     log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
   })
 }
 
+const getRequestPrisma = cache(createPrismaClient)
+
 function getPrismaClient(): PrismaClient {
+  if (getCloudflareContextSafe()) return getRequestPrisma()
+
   const globalForPrisma = globalThis as GlobalPrisma
   globalForPrisma.__prisma ??= createPrismaClient()
   return globalForPrisma.__prisma

@@ -15,6 +15,9 @@
     "enabled": true,
     "head_sampling_rate": 1
   },
+  "vars": {
+    "DB_SCHEMA": "public"
+  },
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
