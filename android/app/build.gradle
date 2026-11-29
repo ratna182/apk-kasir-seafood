@@ -6,7 +6,7 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
-def releaseVersionName = '1.5.1'
+def releaseVersionName = '1.5.2'
 def branchLabel = System.getenv('APK_BRANCH_NAME') ?: System.getenv('NEXT_PUBLIC_BRANCH_NAME') ?: 'Kranggan'
 def branchMatch = branchLabel =~ /\(([^)]+)\)/
 def branchSlug = (branchMatch.find() ? branchMatch.group(1) : branchLabel)
@@ -30,7 +30,7 @@ android {
         applicationId "id.vianjaya.kasir.cabang1"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 16
+        versionCode 17
         versionName releaseVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -67,7 +67,7 @@ android {
     applicationVariants.all { variant ->
         if (variant.buildType.name == 'release') {
             variant.outputs.all { output ->
-                outputFileName = "${branchSlug}-${releaseVersionName}.apk"
+                outputFileName = "${branchSlug}-${releaseVersionName}-${output.versionCode}.apk"
             }
         }
     }
