@@ -4,6 +4,8 @@ import { getAuthContext, requireRole } from '@/lib/auth'
 import { getKasirSessionState, personName } from '@/lib/kasir-shift'
 import { getStoreDateKey } from '@/lib/time'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: NextRequest) {
   try {
     const context = getAuthContext(request)

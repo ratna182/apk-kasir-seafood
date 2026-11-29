@@ -6,6 +6,8 @@ import { normalizeKategoriNama, TANPA_KATEGORI } from '@/lib/kategori'
 import { personName } from '@/lib/kasir-shift'
 import { getStoreDateKey, getStoreDayRangeForDateKey } from '@/lib/time'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: NextRequest) {
   try {
     const context = getAuthContext(request)

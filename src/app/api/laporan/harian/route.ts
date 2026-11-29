@@ -6,6 +6,8 @@ import { getStoreDateKey } from '@/lib/time'
 
 // GET /api/laporan/harian — rekap penjualan per shift yang dibuka pada tanggal WIB tertentu.
 // Query params: warung_id (required untuk owner), tanggal (YYYY-MM-DD, default hari ini WIB)
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: NextRequest) {
   try {
     const context = getAuthContext(request)

@@ -4,6 +4,8 @@ import { getAuthContext, requireRole } from '@/lib/auth'
 import { getStoreDayRange } from '@/lib/time'
 
 // GET /api/dashboard — ambil data ringkasan dashboard
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: NextRequest) {
   try {
     const context = getAuthContext(request)
