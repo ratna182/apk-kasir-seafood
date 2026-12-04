@@ -97,7 +97,7 @@ public final class SppPrinter {
             if (adapter == null) return bluetoothOff();
             Selection selection = selectDevice(adapter.getBondedDevices());
             if (selection.device == null) return noDevice(adapter);
-            return openSocketAndReport(adapter, selection, state, null);
+            return send(adapter, selection, null, state);
         }));
         return await(probe, "spp-connect-failed", state);
     }
@@ -215,30 +215,14 @@ public final class SppPrinter {
         }
     }
 
-    private JSONObject openSocketAndReport(BluetoothAdapter adapter, Selection selection, PrintState state, byte[] data) {
-        BluetoothSocket socket = null;
-        try {
-            socket = openSocket(adapter, selection.device, false, state);
-            markConnected(selection);
-            if (data == null) return success(state, 0);
-            JSONObject written = write(socket, data, state);
-            if (written.optBoolean("ok", false)) markConnected(selection);
-            return written;
-        } catch (Throwable error) {
-            if (state.flushed) {
-                markConnected(selection);
-                return success(state, state.bytes);
-            }
-            return failure("spp-connect-failed", error);
-        } finally {
-            closeQuietly(socket);
-        }
-    }
-
     private JSONObject send(BluetoothAdapter adapter, Selection selection, byte[] data, PrintState state) {
         BluetoothSocket socket = null;
         try {
             socket = openSocket(adapter, selection.device, false, state);
+            if (data == null) {
+                markConnected(selection);
+                return success(state, 0);
+            }
             JSONObject written = write(socket, data, state);
             if (written.optBoolean("ok", false)) markConnected(selection);
             if (written.optBoolean("ok", false)) return written;
@@ -253,6 +237,10 @@ public final class SppPrinter {
 
         try {
             socket = openSocket(adapter, selection.device, true, state);
+            if (data == null) {
+                markConnected(selection);
+                return success(state, 0);
+            }
             JSONObject written = write(socket, data, state);
             if (written.optBoolean("ok", false)) markConnected(selection);
             return written;
